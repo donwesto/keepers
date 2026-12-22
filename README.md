@@ -164,7 +164,10 @@ labelling and restarting never change a source file.
 
 ## Run it
 
-macOS with Python 3.12:
+New to the Terminal? Follow [How to install Keepers on a Mac](docs/how_to_install_on_mac.md),
+step by step.
+
+The short version, for a Mac with Apple silicon, macOS 14 or newer and Python 3.12:
 
 ```bash
 python3.12 -m venv .venv

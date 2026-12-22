@@ -32,8 +32,11 @@ app. The [README](../README.md) has the short version.
 
 ### Install and start
 
-Keepers runs on macOS with Python 3.12. Windows and Linux are untested, and on Windows some
-features won't work yet.
+New to the Terminal? Follow [How to install Keepers on a Mac](how_to_install_on_mac.md) step by
+step. This is the short version.
+
+Keepers runs on Macs with Apple silicon, macOS 14 or newer and Python 3.12. Windows and Linux
+are untested, and on Windows some features won't work yet.
 
 ```bash
 python3.12 -m venv .venv
