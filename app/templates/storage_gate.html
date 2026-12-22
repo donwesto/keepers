@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>Keepers</title>
+    <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
+    <link rel="stylesheet" href="/static/css/app.css">
+    <script src="/static/js/common.js"></script>
+    <script src="/static/js/palette.js"></script>
+</head>
+<body class="gate-page">
+<main class="gate">
+    <div class="gate-brand"><!-- wordmark: written by scripts/make_logo.py --><span class="wordmark" role="img" aria-label="Keepers"><svg class="wordmark-k" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect x="6" y="8" width="10" height="12" rx="0.8" fill="currentColor"/><rect x="6" y="26" width="10" height="12" rx="0.8" fill="#FABC02" style="fill:var(--amber,#FABC02)"/><rect x="6" y="44" width="10" height="12" rx="0.8" fill="currentColor"/><polygon points="22,32 46,8 58.02,8 34.02,32 58.02,56 46,56" fill="currentColor"/></svg><span aria-hidden="true">eepers</span></span><!-- /wordmark --></div>
+
+    <section id="gate-moving" hidden>
+        <h1>Moving the database</h1>
+        <p id="gate-moving-text" class="gate-text">Preparing…</p>
+        <div class="progress-bar"><div id="gate-fill" class="progress-fill"></div></div>
+        <p class="gate-note">The app is paused until the move is finished. Your photos are not touched.</p>
+    </section>
+
+    <section id="gate-missing" hidden>
+        <h1>The database folder isn't connected</h1>
+        <p class="gate-text">The database was moved to this folder, which can't be reached right now:</p>
+        <p id="gate-path" class="gate-path mono"></p>
+        <p class="gate-note">Connect the drive or network share, then try again. Nothing is lost: the app simply waits for it.</p>
+        <div class="gate-actions">
+            <button id="gate-retry" class="btn btn-primary">Try again</button>
+            <button id="gate-default" class="btn btn-quiet">Use the default folder instead…</button>
+        </div>
+        <div id="gate-confirm" class="gate-confirm" hidden>
+            <p>The app would work with the folder <span id="gate-default-path" class="mono"></span> again. If no database is left there, it starts with an empty library. The database in the folder above stays as it is, but the app no longer looks for it.</p>
+            <div class="gate-actions">
+                <button id="gate-default-cancel" class="btn">Cancel</button>
+                <button id="gate-default-confirm" class="btn danger">Use the default folder</button>
+            </div>
+        </div>
+        <p id="gate-error" class="modal-error" hidden></p>
+    </section>
+</main>
+<script>
+(function () {
+    const $ = (id) => document.getElementById(id);
+    const bytes = (n) => { const u = ["bytes", "KB", "MB", "GB", "TB"]; let i = 0; while (n >= 1000 && i < 4) { n /= 1000; i++; } return (i ? n.toFixed(1) : n) + " " + u[i]; };
+    const post = (path) => fetch(path, { method: "POST" }).then((r) => r.json());
+
+    async function look() {
+        let status;
+        try {
+            status = await fetch("/api/storage", { cache: "no-store" }).then((r) => r.json());
+        } catch (e) { setTimeout(look, 2000); return; }
+        const job = status.job || {};
+        const moving = job.state === "running" && job.kind === "move";
+        if (status.available && !moving) { window.location.reload(); return; }
+        $("gate-moving").hidden = !moving;
+        $("gate-missing").hidden = moving;
+        if (moving) {
+            const pct = job.total_bytes ? Math.min(100, job.done_bytes / job.total_bytes * 100) : 0;
+            $("gate-fill").style.width = pct + "%";
+            $("gate-moving-text").textContent = job.total_bytes
+                ? job.phase + "… " + bytes(job.done_bytes) + " of " + bytes(job.total_bytes) : job.phase + "…";
+        } else {
+            $("gate-path").textContent = status.missing_dir || "";
+            $("gate-default-path").textContent = status.default_dir || "";
+        }
+        setTimeout(look, moving ? 700 : 4000);
+    }
+
+    $("gate-retry").addEventListener("click", async () => {
+        const result = await post("/api/storage/retry").catch(() => ({}));
+        if (result.available) window.location.reload();
+        else { $("gate-error").textContent = "Still not reachable."; $("gate-error").hidden = false; }
+    });
+    $("gate-default").addEventListener("click", () => { $("gate-confirm").hidden = false; });
+    $("gate-default-cancel").addEventListener("click", () => { $("gate-confirm").hidden = true; });
+    $("gate-default-confirm").addEventListener("click", async () => {
+        const result = await post("/api/storage/use-default").catch(() => ({}));
+        if (result.available) window.location.reload();
+        else { $("gate-error").textContent = "That didn't work. See the app's log."; $("gate-error").hidden = false; }
+    });
+    look();
+})();
+</script>
+</body>
+</html>

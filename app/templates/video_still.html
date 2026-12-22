@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Ghost Town · {{ filename }} · Keepers{% endblock %}
+{% block content %}
+<div class="training-app vs-app" data-photo-id="{{ photo_id }}">
+
+<header class="topbar training-top">
+    <div class="topbar-left">
+        {% set active = "ghost-town" %}{% include "_nav.html" %}
+    </div>
+    <div class="topbar-right">
+        <button class="icon-btn theme-btn" type="button" aria-label="Change appearance">
+            <svg class="t-auto" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3v14" /><path class="fill" d="M10 3a7 7 0 0 0 0 14z"/></svg>
+            <svg class="t-sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.2"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/></svg>
+            <svg class="t-moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 11.5A6.5 6.5 0 0 1 8.5 3.5a6.5 6.5 0 1 0 8 8z"/></svg>
+        </button>
+    </div>
+</header>
+
+<main class="training-main vs-main">
+    <section class="tr-head">
+        <div class="tr-title-block">
+            <h1 id="vs-title">Ghost Town</h1>
+            <p class="tr-desc">A frame from your video with the passers-by gone.</p>
+            <p id="vs-meta" class="tr-desc">{{ filename }}</p>
+        </div>
+        <div id="vs-span" class="vs-span" hidden>
+            <label>From <input type="number" id="vs-start" min="0" step="0.5"> s</label>
+            <label>to <input type="number" id="vs-end" min="0" step="0.5"> s</label>
+            <button id="vs-reread" class="btn btn-small" title="Read the frames of this part of the video">Use this part</button>
+        </div>
+    </section>
+
+    <div id="vs-error" class="vs-error" role="alert" hidden></div>
+
+    <section id="vs-busy" class="vs-busy" role="status">
+        <h2 id="vs-busy-title">Reading the video</h2>
+        <p id="vs-busy-text">Reading frames and lining them up…</p>
+        <div class="ev-bar vs-indeterminate"><span></span></div>
+    </section>
+
+    <section id="vs-work" class="vs-work" hidden>
+        <div class="vs-pane vs-viewer">
+            <div class="vs-tools">
+                <div class="vs-opts" id="vs-modes" role="group" aria-label="View">
+                    <button data-mode="result" aria-pressed="true">Result</button>
+                    <button data-mode="compare" aria-pressed="false">Compare</button>
+                    <button data-mode="map" aria-pressed="false">Pixel map</button>
+                    <button data-mode="select" aria-pressed="false" title="Click what is outlined to remove it or bring it back">Select</button>
+                    <button data-mode="crop" aria-pressed="false" id="vs-crop-mode" hidden>Crop</button>
+                    {# Brush: off for now, Select replaces it. To bring it back, restore this button,
+                       the canvas and the panel below and the brush code in js/video_still.js.
+                    <button data-mode="paint" aria-pressed="false" title="Optional: paint over what should go, or what should stay">Brush</button>
+                    #}
+                </div>
+                <span id="vs-pixels" class="vs-sub"></span>
+            </div>
+            <div id="vs-photo" class="vs-photo">
+                <img id="vs-out" alt="Result">
+                <div id="vs-reveal" class="vs-reveal" hidden><img id="vs-in" alt="Base frame"></div>
+                <div id="vs-handle" class="vs-handle" hidden>
+                    <span class="vs-tag" id="vs-tag-left">Base frame</span><span class="vs-tag r" id="vs-tag-right">Result</span>
+                    <div id="vs-bar" class="vs-bar"><span><svg width="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 4 12 9 17M15 7 20 12 15 17"/></svg></span></div>
+                    <input type="range" min="0" max="100" step="0.1" value="43" id="vs-split" aria-label="Show the base frame">
+                </div>
+                <img id="vs-mask" class="vs-layer" alt="" hidden>
+                <canvas id="vs-things" class="vs-layer vs-things" hidden></canvas>
+                {# Brush (off for now): <canvas id="vs-paint" class="vs-layer vs-paint" hidden></canvas> #}
+            </div>
+            <div id="vs-legend" class="vs-legend"></div>
+            <div class="vs-strip-head"><h3>Base frame</h3><span class="vs-sub" id="vs-strip-note">Click a frame to build the still from it.</span></div>
+            <div id="vs-strip" class="vs-strip" role="listbox" aria-label="Frames read"></div>
+        </div>
+
+        <aside class="vs-pane vs-info">
+            <div id="vs-downloads" class="vs-downloads">
+                <button id="vs-save" class="btn btn-primary" title="Saved in the video's folder, as a new file">Save PNG</button>
+                <button id="vs-save-alt" class="btn" hidden>Save full PNG with gap</button>
+                <p id="vs-saved" class="vs-sub" role="status"></p>
+            </div>
+
+            <div class="vs-badge" id="vs-coverage" role="status"></div>
+            <h2 id="vs-outtitle"></h2>
+            <p id="vs-details" class="vs-details"></p>
+            <div id="vs-people" class="vs-people" hidden>
+                <h3>People walking along</h3>
+                <p class="vs-sub">Someone who walks along with the camera stays in about the same place in most frames and is taken for background. A small model that outlines people tells them apart.</p>
+                <p class="vs-sub" id="vs-people-source"></p>
+                <button id="vs-people-get" class="btn">Download</button>
+                <div id="vs-people-bar" class="ev-bar" hidden><span></span></div>
+                <p class="vs-sub" id="vs-people-state" role="status"></p>
+            </div>
+
+            <div id="vs-select" class="vs-brush" hidden>
+                <h3>Select</h3>
+                <p class="vs-sub">Outlined is what is in front: someone walking past close by, a car. Red is removed. Click one to keep it or remove it again. People and cars further off stay as they are.</p>
+                <p class="vs-sub" id="vs-select-state" role="status"></p>
+                <div class="btn-row"><button id="vs-select-reset" class="btn" hidden>Back to automatic</button></div>
+            </div>
+
+            {# Brush (off for now, Select replaces it)
+            <div id="vs-brush" class="vs-brush" hidden>
+                <h3>Brush</h3>
+                <p class="vs-sub">Amber: found moving. Paint <b>Remove</b> over anything else that should go, <b>Keep</b> over what should stay.</p>
+                <div class="vs-opts" id="vs-tools" role="group" aria-label="Brush">
+                    <button data-tool="add" aria-pressed="true">Remove</button>
+                    <button data-tool="keep" aria-pressed="false">Keep</button>
+                    <button data-tool="erase" aria-pressed="false">Eraser</button>
+                </div>
+                <label class="vs-size">Size <input type="range" id="vs-size" min="3" max="80" value="18"></label>
+                <div class="btn-row">
+                    <button id="vs-clear" class="btn">Clear</button>
+                    <button id="vs-apply" class="btn btn-primary">Apply</button>
+                </div>
+            </div>
+            #}
+
+            <div class="vs-measure">
+                <div class="vs-row"><h3>Processing time</h3><span class="vs-pill" id="vs-run-no"></span></div>
+                <div id="vs-metrics"></div>
+                <p class="vs-sub">Time on this Mac, from reading the frames to writing the PNGs. Saving to disk is not included.</p>
+                <div class="vs-rail"><button id="vs-repeat" class="link-btn">Run again</button><button id="vs-json" class="link-btn">Export JSON</button></div>
+            </div>
+        </aside>
+    </section>
+
+    <section id="vs-sessions" class="vs-pane vs-sessions" hidden>
+        <details><summary id="vs-history-title">Session history</summary><div id="vs-records"></div>
+            <p class="vs-sub">The history is gone when you close this page. Export JSON to keep the measurements.</p></details>
+    </section>
+</main>
+
+</div>
+<script src="{{ asset_url('js/video_still.js') }}"></script>
+{% endblock %}

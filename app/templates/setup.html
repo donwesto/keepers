@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Set up · Keepers{% endblock %}
+{% block content %}
+<div class="gate-page setup-page">
+<main class="gate setup" aria-labelledby="setup-title">
+    <div class="setup-top">
+        <div class="gate-brand">{% include "_wordmark.html" %}</div>
+        <button type="button" id="setup-skip-all" class="btn btn-quiet btn-small" title="Open the library now. Everything here can be set up later.">Skip setup</button>
+    </div>
+
+    <h1 id="setup-title">Welcome</h1>
+    <p class="gate-text setup-intro">Three quick choices before your library opens. All of them can be skipped and changed later.</p>
+
+    <ol class="setup-steps" aria-label="Steps">
+        <li data-step-dot="1"><span>1</span>Data folder</li>
+        <li data-step-dot="2"><span>2</span>Features</li>
+        <li data-step-dot="3"><span>3</span>Photos</li>
+    </ol>
+
+    <!-- Step 1: where the app keeps its own data -->
+    <section class="setup-step" data-step="1">
+        <h2>Where should the app keep its data?</h2>
+        <p class="setup-lead">The database, thumbnails and downloaded models. Your photos stay where they are and are never copied in here.</p>
+
+        <label class="setup-choice">
+            <input type="radio" name="setup-where" value="keep" checked>
+            <span class="setup-choice-body">
+                <strong id="setup-keep-title">Keep the default folder</strong>
+                <span id="setup-keep-path" class="storage-path mono"></span>
+                <span id="setup-keep-meta" class="storage-meta"></span>
+            </span>
+        </label>
+        <label class="setup-choice">
+            <input type="radio" name="setup-where" value="move">
+            <span class="setup-choice-body">
+                <strong>Somewhere else</strong>
+                <span class="storage-meta">For example on a bigger drive. A new or empty folder is best.</span>
+            </span>
+        </label>
+        <div id="setup-move-form" class="setup-sub" hidden>
+            <div class="storage-pick">
+                <input type="text" id="setup-move-input" spellcheck="false" autocomplete="off" placeholder="Choose a folder, or type its path" aria-label="New data folder">
+                <button type="button" class="btn" id="setup-move-choose">Choose in Finder&hellip;</button>
+            </div>
+            <div id="setup-move-report" class="storage-report" aria-live="polite"></div>
+        </div>
+        <div id="setup-move-progress" class="storage-progress" hidden>
+            <div class="storage-progress-text" id="setup-move-text"></div>
+            <div class="progress-bar"><div class="progress-fill" id="setup-move-fill"></div></div>
+        </div>
+        <p id="setup-move-error" class="modal-error" hidden></p>
+    </section>
+
+    <!-- Step 2: optional model downloads -->
+    <section class="setup-step" data-step="2" hidden>
+        <h2>Which extras do you want?</h2>
+        <p class="setup-lead">Each needs a pretrained model, downloaded once and then used offline. Nothing is required, and anything you skip can be added later where it lives in the app.</p>
+        <div id="setup-features" class="setup-features"></div>
+        <p class="gate-note">Only the models you tick are downloaded. Your photos never leave this Mac.</p>
+        <p id="setup-models-error" class="modal-error" hidden></p>
+    </section>
+
+    <!-- Step 3: a first photo folder -->
+    <section class="setup-step" data-step="3" hidden>
+        <h2>Add your first photo folder?</h2>
+        <p class="setup-lead">The app reads the photos in it to make thumbnails and check them. Nothing in the folder is changed. You can also skip this and add folders from the library.</p>
+        <div class="storage-pick">
+            <input type="text" id="setup-folder-input" spellcheck="false" autocomplete="off" placeholder="Choose a folder, or type its path" aria-label="Photo folder">
+            <button type="button" class="btn" id="setup-folder-choose">Choose in Finder&hellip;</button>
+        </div>
+        <div id="setup-folder-report" class="storage-report" aria-live="polite"></div>
+        <p id="setup-folder-list" class="storage-meta" hidden></p>
+        <p id="setup-downloads-note" class="gate-note" hidden></p>
+        <p id="setup-finish-error" class="modal-error" hidden></p>
+    </section>
+
+    <div class="gate-actions setup-nav">
+        <button type="button" id="setup-back" class="btn" hidden>Back</button>
+        <span class="setup-nav-gap"></span>
+        <button type="button" id="setup-next" class="btn btn-primary">Continue</button>
+    </div>
+</main>
+</div>
+<script src="{{ asset_url('js/setup.js') }}"></script>
+{% endblock %}

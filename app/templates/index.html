@@ -1,0 +1,917 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="app" id="app">
+
+<header class="topbar">
+    <div class="topbar-left">
+        {% set active = "library" %}{% include "_nav.html" %}
+    </div>
+    <div class="topbar-center">
+        <label class="search-field">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><line x1="12.6" y1="12.6" x2="17" y2="17"/></svg>
+            <input type="search" id="search-input" placeholder="Search names, folders, people — #Alice AND #Ben" autocomplete="off" spellcheck="false"
+                   title="Words search names, folders and metadata. #name finds a person (or a keyword like #Strand); combine with AND, OR, NOT: #Alice AND #Ben, #Alice NOT #Ben" />
+            <div id="search-suggest" class="search-suggest" role="listbox" hidden></div>
+            <button type="button" id="content-search-btn" class="search-mode" data-needs-model="content" aria-pressed="false" title="Also find photos by what they show (“bike”, “Fahrrad”)">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="1.5"/><circle cx="7.5" cy="8.5" r="1.3"/><path d="M4.5 14l4-4 2.5 2.5 2-2 2.5 3"/></svg>
+                <span>Content</span>
+            </button>
+        </label>
+        <button id="toggle-filters-btn" class="icon-btn" title="Show/hide filters (F)" data-key-title="Show/hide filters ({photos.filters})" aria-pressed="false">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14l-5.5 6.5V16l-3-1.5v-4z"/></svg>
+            <span id="filter-count" class="filter-count" hidden></span>
+        </button>
+    </div>
+    <div class="topbar-right">
+        <div id="scan-indicator" class="scan-indicator" hidden>
+            <span class="spinner"></span><span id="scan-indicator-text"></span>
+        </div>
+        <button id="tools-btn" class="top-btn" aria-haspopup="true" aria-expanded="false" aria-label="Tools" title="Tools: checks, library sync, storage and backup">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h8M15 6h1M4 14h1M8 14h8"/><circle cx="13.5" cy="6" r="1.5"/><circle cx="6.5" cy="14" r="1.5"/></svg>
+        </button>
+        <div class="pane-toggles" role="group" aria-label="Panels">
+            <button id="toggle-sidebar-btn" class="icon-btn toggle-active" title="Show/hide folders (\)" data-key-title="Show/hide folders ({photos.folders})" aria-pressed="true">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><line x1="7.5" y1="3.5" x2="7.5" y2="16.5"/></svg>
+            </button>
+            <button id="toggle-info-btn" class="icon-btn toggle-active" title="Show/hide info (I)" data-key-title="Show/hide info ({photos.info})" aria-pressed="true">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><line x1="10" y1="9" x2="10" y2="14"/><circle cx="10" cy="6.3" r=".6" class="fill"/></svg>
+            </button>
+        </div>
+        <button class="icon-btn theme-btn" type="button" aria-label="Change appearance">
+            <svg class="t-auto" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3v14" /><path class="fill" d="M10 3a7 7 0 0 0 0 14z"/></svg>
+            <svg class="t-sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.2"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/></svg>
+            <svg class="t-moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 11.5A6.5 6.5 0 0 1 8.5 3.5a6.5 6.5 0 1 0 8 8z"/></svg>
+        </button>
+    </div>
+</header>
+
+<aside class="sidebar" id="sidebar">
+    <section class="side-section side-section-main">
+        <button class="side-row side-row-main" data-collection="all">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="1.5"/><path d="M5 13l3.5-4 2.5 3 2-2 2 3"/></svg>
+            <span class="side-label">All Photos</span><span class="side-count" data-count="total"></span>
+        </button>
+    </section>
+
+    <section class="side-section collapsible" data-section="marks">
+        <button class="side-heading side-toggle"><span class="chev"></span>Your marks</button>
+        <div class="side-body">
+            <button class="side-row" data-collection="mark-keep">
+                <span class="dot dot-keep"></span><span class="side-label">Keep</span><span class="side-count" data-count="marked_keep"></span>
+            </button>
+            <button class="side-row" data-collection="mark-delete">
+                <span class="dot dot-delete"></span><span class="side-label">To delete</span><span class="side-count" data-count="marked_delete"></span>
+            </button>
+        </div>
+    </section>
+
+    <section class="side-section collapsible" data-section="findings">
+        <button class="side-heading side-toggle"><span class="chev"></span>To check</button>
+        <div class="side-body">
+            <button class="side-row" data-collection="exact-dup">
+                <span class="dot dot-dup"></span><span class="side-label">Exact duplicates</span><span class="side-count" data-count="exact_duplicates"></span>
+            </button>
+            <button class="side-row" data-collection="similar">
+                <span class="dot dot-similar"></span><span class="side-label">Possible duplicates</span><span class="side-count" data-count="possible_visual_duplicates"></span>
+            </button>
+            <button class="side-row" data-collection="bw-colour">
+                <span class="dot dot-bw"></span><span class="side-label">B&amp;W / colour versions</span><span class="side-count" data-count="bw_colour_duplicates"></span>
+            </button>
+            <button class="side-row" data-collection="rotation" data-needs-model="rotation">
+                <span class="dot dot-rotate"></span><span class="side-label">Needs rotation</span><span class="side-count" data-count="needs_rotation"></span>
+            </button>
+            <button class="side-row" data-collection="bad-blur" data-needs-model="blur" title="Badly blurred photos to delete: those you judged bad blur, and those the blur check rates at least as likely as the threshold set in the training center (not those you judged sharp or soft). Most likely first">
+                <span class="dot dot-badblur"></span><span class="side-label">Bad blur</span><span class="side-count" data-count="bad_blur"></span>
+            </button>
+            <button class="side-row" data-collection="judge-focus" data-needs-model="blur" title="Photos you haven't judged yet, in a shuffled order: press S (sharp), K (soft but keep) or B (bad blur) on each to teach and measure the blur check. The number is how many you've judged" data-key-title="Photos you haven't judged yet, in a shuffled order: press {blur.sharp} (sharp), {blur.soft} (soft but keep) or {blur.bad} (bad blur) on each to teach and measure the blur check. The number is how many you've judged">
+                <span class="dot dot-focus"></span><span class="side-label">Judge focus</span><span class="side-count" data-count="blur_judged"></span>
+            </button>
+            <button class="side-row" data-collection="errors">
+                <span class="dot dot-error"></span><span class="side-label">Errors</span><span class="side-count" data-count="errors"></span>
+            </button>
+        </div>
+    </section>
+
+    <section class="side-section collapsible" data-section="people" id="people-section" data-needs-model="faces">
+        <div class="side-heading-row">
+            <button class="side-heading side-toggle"><span class="chev"></span>People<span class="side-count heading-count" id="people-count"></span><span id="people-review" class="review-pill" hidden></span></button>
+            <button id="manage-people-btn" class="icon-btn small" title="Manage people: rename, merge, move faces" hidden>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="7" r="3"/><path d="M2.5 16.5c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><path d="M14 4.5a2.6 2.6 0 0 1 0 5M15.5 12.3c1.3.6 2.2 1.9 2.5 3.7"/></svg>
+            </button>
+            <button id="name-faces-btn" class="icon-btn small" title="Name faces: groups of faces that look alike" hidden>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><circle cx="10" cy="8.5" r="2.5"/><path d="M5.5 16.5c.7-2.3 2.4-3.5 4.5-3.5s3.8 1.2 4.5 3.5"/></svg>
+            </button>
+        </div>
+        <div class="side-body">
+            <div id="people-setup" class="people-setup" hidden>
+                <p class="side-note">Find every photo of a person by name. Needs two face models (39 MB, downloaded once). Faces and names stay on this Mac, in the app's database.</p>
+                <button id="faces-setup-btn" class="btn btn-block">Set up face search&hellip;</button>
+            </div>
+            <div id="people-list" class="people-list"></div>
+            <button class="side-row" id="name-faces-row" hidden title="Name the groups of faces that look alike">
+                <span class="person-avatar person-avatar-empty">?</span><span class="side-label">Name faces&hellip;</span><span class="side-count" id="unnamed-groups-count"></span>
+            </button>
+            <button id="faces-all-btn" class="btn btn-block faces-all-btn" hidden title="Look for faces in the library's photos scanned before face search was set up"></button>
+            <div id="faces-status" class="side-note"></div>
+        </div>
+    </section>
+
+    <section class="side-section collapsible" data-section="albums" id="albums-section">
+        <div class="side-heading-row">
+            <button class="side-heading side-toggle"><span class="chev"></span>Albums<span class="side-count heading-count" id="albums-count"></span></button>
+            <button id="new-album-btn" class="icon-btn small" title="New album">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><line x1="10" y1="4" x2="10" y2="16"/><line x1="4" y1="10" x2="16" y2="10"/></svg>
+            </button>
+        </div>
+        <div class="side-body">
+            <div id="album-list" class="album-list"></div>
+            <p id="albums-empty" class="side-note albums-empty" hidden>Your own sets of photos, across folders. Select photos, then use <strong>Album</strong> in the selection bar. Kept in the app's database; no file is changed.</p>
+        </div>
+    </section>
+
+    <section class="side-section collapsible" data-section="quality">
+        <button class="side-heading side-toggle"><span class="chev"></span>Quality</button>
+        <div class="side-body">
+            <button class="side-row" data-collection="q-EXCELLENT"><span class="dot EXCELLENT"></span><span class="side-label">Excellent</span><span class="side-count" data-count="q-EXCELLENT"></span></button>
+            <button class="side-row" data-collection="q-GOOD"><span class="dot GOOD"></span><span class="side-label">Good</span><span class="side-count" data-count="q-GOOD"></span></button>
+            <button class="side-row" data-collection="q-REVIEW"><span class="dot REVIEW"></span><span class="side-label">Review</span><span class="side-count" data-count="q-REVIEW"></span></button>
+            <button class="side-row" data-collection="q-POOR"><span class="dot POOR"></span><span class="side-label">Poor</span><span class="side-count" data-count="q-POOR"></span></button>
+            <button class="side-row" data-collection="q-UNUSABLE"><span class="dot UNUSABLE"></span><span class="side-label">Unusable</span><span class="side-count" data-count="q-UNUSABLE"></span></button>
+            <button class="side-row" data-collection="q-UNCLASSIFIED"><span class="dot UNCLASSIFIED"></span><span class="side-label">Unclassified</span><span class="side-count" data-count="q-UNCLASSIFIED"></span></button>
+        </div>
+    </section>
+
+    <section class="side-section collapsible side-grow" data-section="folders">
+        <div class="side-heading-row">
+            <button class="side-heading side-toggle"><span class="chev"></span>Folders</button>
+            <button id="subfolders-btn" class="icon-btn small" aria-pressed="true">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 4.5h4l1.2 1.2h5.8v3"/><path d="M2.5 4.5v9h4"/><path d="M8.5 9.5h3.5l1.2 1.2h4.3v5.8h-9z"/></svg>
+            </button>
+            <button id="show-add-folder-btn" class="icon-btn small" title="Add a folder to the library">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><line x1="10" y1="4" x2="10" y2="16"/><line x1="4" y1="10" x2="16" y2="10"/></svg>
+            </button>
+        </div>
+        <div class="side-body">
+            <div id="directory-list" class="folder-tree"></div>
+        </div>
+    </section>
+
+    <section class="side-section collapsible" data-section="outside" data-default-closed id="outside-section" hidden>
+        <button class="side-heading side-toggle"><span class="chev"></span>Not in library<span class="side-count heading-count" id="outside-count"></span></button>
+        <div class="side-body">
+            <p class="side-note outside-note">Scanned before, but not in a connected source folder, so the grid, filters and counts leave them out. Add a folder as a source to bring its photos back.</p>
+            <div id="offline-list" class="folder-tree"></div>
+            <div id="inactive-list" class="folder-tree"></div>
+        </div>
+    </section>
+
+    <section class="side-section side-footer" aria-label="Activity">
+        <div id="scan-progress" class="scan-progress" hidden>
+            <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+            <div id="progress-text" class="progress-text"></div>
+            <div class="btn-row">
+                <button id="pause-btn" class="btn">Pause</button>
+                <button id="resume-btn" class="btn">Resume</button>
+                <button id="cancel-btn" class="btn">Cancel</button>
+            </div>
+        </div>
+        <div id="duplicate-detect-status" class="side-note"></div>
+        <div id="rename-status" class="side-note" hidden></div>
+        <div id="meta-status" class="side-note" hidden></div>
+        <div id="rotation-status" class="side-note" data-needs-model="rotation"></div>
+        <div id="blur-status" class="side-note" data-needs-model="blur"></div>
+        <div id="content-status" class="side-note" data-needs-model="content"></div>
+        <div id="backup-status" class="side-note"></div>
+        <div id="export-status" class="side-note"></div>
+    </section>
+</aside>
+
+<div class="side-resize" id="side-resize" role="separator" aria-orientation="vertical" aria-label="Width of the left pane" aria-controls="sidebar" aria-valuemin="200" tabindex="0" title="Drag to resize, double-click to reset"></div>
+
+<div id="ctx-menu" class="tools-menu ctx-menu" role="menu" aria-label="Photo actions" hidden></div>
+
+<div id="tools-backdrop" class="tools-backdrop" hidden></div>
+<div id="tools-menu" class="tools-menu" role="menu" aria-label="Tools" hidden>
+    <div class="menu-heading">Checks</div>
+    <button id="detect-duplicates-btn" class="menu-item" role="menuitem"><span>Detect duplicates</span><small>Exact copies, look-alikes, B&amp;W versions</small></button>
+    <button id="detect-faces-btn" class="menu-item" data-needs-model="faces" role="menuitem" title="Look for faces in the photos that face search has not looked at yet"><span>Detect faces</span><small>Photos not searched for faces yet</small></button>
+    <button id="check-rotation-btn" class="menu-item" data-needs-model="rotation" role="menuitem" title="Find photos that are sideways or upside down (runs offline on the thumbnails; also runs after every scan)"><span>Check rotation</span><small>Sideways or upside-down photos</small></button>
+    <button id="check-blur-btn" class="menu-item" data-needs-model="blur" role="menuitem" title="Train the learned blur check on your sharp/blurry verdicts and check the library (also runs after every scan once trained)"><span>Check blur</span><small>Learns from your sharp / blurry verdicts</small></button>
+    <button id="blur-check-btn" class="menu-item" data-needs-model="blur" role="menuitem" title="Compare the blur checks with the photos you judged sharp or blurry"><span>Blur accuracy&hellip;</span><small>How well the blur checks agree with you</small></button>
+    <label class="menu-check" data-needs-model="blur" title="Also look at full-resolution crops of each photo's most detailed area and largest face. More accurate; the next Check blur reads every photo once more.">
+        <input type="checkbox" id="blur-crops-toggle"> Detail crops for the blur check
+    </label>
+    <button id="content-index-btn" class="menu-item" data-needs-model="content" role="menuitem" hidden title="Describe the library photos that content search doesn't know yet (from their thumbnails)"></button>
+    <div class="menu-heading">Models</div>
+    <button id="models-btn" class="menu-item" role="menuitem" title="Turn the rotation, blur, face, content search, keyword and people-outline models on or off for this library"><span>Models&hellip;</span><small id="models-menu-summary">Turn models on or off for this library</small></button>
+    <div class="menu-heading">Library</div>
+    <button id="sync-library-btn" class="menu-item" role="menuitem" title="Bring the library in line with the disk: photos moved within the library keep their entries, entries of photos that no longer exist are removed"><span>Sync library&hellip;</span><small>Follow moved photos, drop entries of deleted ones</small></button>
+    <button id="storage-btn" class="menu-item" role="menuitem"><span>Storage &amp; backup&hellip;</span><small>Move the database, keep a second copy</small></button>
+    <a id="setup-link" class="menu-item" role="menuitem" href="/setup"><span>Setup&hellip;</span><small>Data folder, optional models, first photo folder</small></a>
+    <div class="menu-heading">Appearance</div>
+    <button id="colours-btn" class="menu-item" role="menuitem" data-open-palette title="Swap charcoal, mustard, rust and cream for your own four colours, in light and dark mode"><span>Colours&hellip;</span><small>Use your own four colours</small></button>
+    <button id="keys-btn" class="menu-item" role="menuitem" data-open-keys="photos" title="See every keyboard shortcut and change the keys"><span>Keyboard shortcuts&hellip;</span><small>Change the keys for the commands</small></button>
+</div>
+
+<main class="content">
+    <div class="content-header">
+        <div class="content-title">
+            <span class="title-icon">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="1.5"/><path d="M5 13l3.5-4 2.5 3 2-2 2 3"/></svg>
+            </span>
+            <h1 id="content-title">All Photos</h1>
+            <span id="content-subtitle" class="content-subtitle"></span>
+        </div>
+        <div class="content-meta">
+            <span id="select-status" class="select-status"></span>
+            <span id="match-summary"></span>
+            <button id="select-all-matching-btn" class="link-btn" hidden title="⌘A"></button>
+            <button id="deselect-all-btn" class="link-btn" hidden title="Esc">Deselect all</button>
+        </div>
+        <div class="content-controls">
+            <button id="play-btn" class="btn btn-small" title="Slide show of what the grid shows, or of the selected photos if two or more are selected">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4v12l10-6z"/></svg>Play
+            </button>
+            <label class="sort-control" title="Sort order">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><line x1="3" y1="5" x2="17" y2="5"/><line x1="3" y1="10" x2="13" y2="10"/><line x1="3" y1="15" x2="9" y2="15"/></svg>
+                <select id="sort-select">
+                    <option value="score_asc">Lowest quality first</option>
+                    <option value="score_desc">Highest quality first</option>
+                    <option value="capture_date_desc" selected>Newest capture date</option>
+                    <option value="capture_date_asc">Oldest capture date</option>
+                    <option value="filename">Filename</option>
+                    <option value="file_size_desc">Largest file</option>
+                    <option value="file_size_asc">Smallest file</option>
+                    <option value="resolution_desc">Highest resolution</option>
+                    <option value="resolution_asc">Lowest resolution</option>
+                    <option value="recently_analyzed">Recently analyzed</option>
+                    <option value="recently_manual">Recently manually changed</option>
+                    <option value="shuffled">Shuffled</option>
+                    <option value="blur_desc" data-needs-model="blur">Most likely blurry first</option>
+                    <option value="blur_unsure" data-needs-model="blur">Blur check least sure first</option>
+                </select>
+            </label>
+        </div>
+    </div>
+
+    <section class="filter-bar" id="filter-panel" hidden>
+        <label class="filter-col"><span>Quality</span>
+            <select id="filter-quality">
+                <option value="">Any</option>
+                <option value="EXCELLENT">Excellent</option>
+                <option value="GOOD">Good</option>
+                <option value="REVIEW">Review</option>
+                <option value="POOR">Poor</option>
+                <option value="UNUSABLE">Unusable</option>
+                <option value="UNCLASSIFIED">Unclassified</option>
+            </select>
+        </label>
+        <label class="filter-col"><span>Reason</span><select id="filter-reason"><option value="">Any</option></select></label>
+        <label class="filter-col"><span>Label source</span>
+            <select id="filter-manual">
+                <option value="">Manual or automatic</option>
+                <option value="true">Manual overrides</option>
+                <option value="false">Automatic only</option>
+            </select>
+        </label>
+        <label class="filter-col"><span>Rating</span>
+            <select id="filter-rating">
+                <option value="">Any</option>
+                <option value="none">Unrated</option>
+                <option value="5">&#9733;&#9733;&#9733;&#9733;&#9733;</option>
+                <option value="4">&#9733;&#9733;&#9733;&#9733;</option>
+                <option value="3">&#9733;&#9733;&#9733;</option>
+                <option value="2">&#9733;&#9733;</option>
+                <option value="1">&#9733;</option>
+            </select>
+        </label>
+        <label class="filter-col"><span>Mark</span>
+            <select id="filter-mark">
+                <option value="">Any</option>
+                <option value="DELETE">Marked for deletion</option>
+                <option value="KEEP">Marked keep</option>
+                <option value="NONE">Unmarked</option>
+            </select>
+        </label>
+        <label class="filter-col"><span>Duplicates</span>
+            <select id="filter-duplicate">
+                <option value="">Any</option>
+                <option value="UNIQUE">Unique</option>
+                <option value="EXACT_DUPLICATE">Exact duplicates</option>
+                <option value="POSSIBLE_VISUAL_DUPLICATE">Possible duplicates</option>
+                <option value="BW_COLOUR_DUPLICATE">B&amp;W / colour versions</option>
+            </select>
+        </label>
+        <label class="filter-col" data-needs-model="rotation"><span>Rotation</span>
+            <select id="filter-rotation">
+                <option value="">Any</option>
+                <option value="true">Needs review</option>
+                <option value="false">No issue</option>
+            </select>
+        </label>
+        <label class="filter-col" data-needs-model="faces"><span>Faces</span>
+            <select id="filter-faces">
+                <option value="">Any</option>
+                <option value="yes">With faces</option>
+                <option value="no">Without faces</option>
+                <option value="unknown">Not checked yet</option>
+            </select>
+        </label>
+        <!-- Not shown: set only by the "Judge focus" collection (unjudged photos to teach the blur check). -->
+        <select id="filter-blur" hidden>
+            <option value="">Any</option>
+            <option value="NONE">Not judged yet</option>
+        </select>
+        <!-- Not shown either: set only by the "Bad blur" collection. -->
+        <select id="filter-badblur" hidden>
+            <option value="">Any</option>
+            <option value="true">Bad blur</option>
+        </select>
+        <label class="filter-col"><span>Year</span><select id="filter-year"><option value="">Any</option></select></label>
+        <label class="filter-col"><span>File type</span><select id="filter-type"><option value="">Any</option></select></label>
+        <label class="filter-col"><span>Status</span>
+            <select id="filter-status">
+                <option value="">Analyzed + pending</option>
+                <option value="analyzed">Analyzed only</option>
+                <option value="error">Errors only</option>
+            </select>
+        </label>
+        <div class="filter-col filter-actions">
+            <button id="reset-filters-btn" class="btn">Reset filters</button>
+        </div>
+    </section>
+
+    <div id="bulk-toolbar" class="strip bulk-toolbar" hidden>
+        <label class="bulk-count">
+            <input type="checkbox" id="select-all-loaded" title="Select / deselect everything matching (⌘A / Esc)" />
+            <span id="bulk-selection-count">0 selected</span>
+        </label>
+        <span class="bulk-group">
+            <span class="bulk-caption">Set quality</span>
+            <button class="btn" data-bulk-label="EXCELLENT">Excellent</button>
+            <button class="btn" data-bulk-label="GOOD">Good</button>
+            <button class="btn" data-bulk-label="REVIEW">Review</button>
+            <button class="btn" data-bulk-label="POOR">Poor</button>
+            <button class="btn" data-bulk-label="UNUSABLE">Unusable</button>
+            <button class="btn" id="bulk-reset-btn">Automatic</button>
+        </span>
+        <span class="bulk-group">
+            <span class="bulk-caption">Remove tags</span>
+            <button class="btn" data-bulk-dismiss="duplicate" title="Remove the duplicate tags of the selected photos (remembered)">Duplicate</button>
+            <button class="btn" data-bulk-dismiss="bw_duplicate" title="Remove the B&amp;W / colour tags of the selected photos (remembered)">B&amp;W</button>
+            <button class="btn" data-bulk-dismiss="rotation" title="Remove the rotation suggestions of the selected photos (remembered)">Rotation</button>
+        </span>
+        <span class="bulk-group">
+            <span class="bulk-caption">Deletion mark</span>
+            <button class="btn" id="bulk-unmark-delete-btn" title="Take the &quot;mark for deletion&quot; off the selected photos (keep marks and unmarked photos stay as they are)">Untag</button>
+        </span>
+        <span class="bulk-group">
+            <span class="bulk-caption">Album</span>
+            <select id="bulk-album-select" class="bulk-album-select" aria-label="Add the selected photos to an album" title="Add the selected photos to an album (no file is changed)">
+                <option value="">Add to&hellip;</option>
+            </select>
+            <button class="btn" id="bulk-album-remove-btn" title="Take the selected photos out of this album (the photos themselves stay)" hidden>Remove from album</button>
+        </span>
+        <span class="bulk-group">
+            <span class="bulk-caption">Focus</span>
+            <button class="btn" data-bulk-blur="SHARP" title="Judge the selected photos sharp (S)" data-key-title="Judge the selected photos sharp ({blur.sharp})">Sharp</button>
+            <button class="btn" data-bulk-blur="SOFT" title="A little soft, but worth keeping (K)" data-key-title="A little soft, but worth keeping ({blur.soft})">Soft</button>
+            <button class="btn" data-bulk-blur="BAD" title="Badly blurred, to delete (B)" data-key-title="Badly blurred, to delete ({blur.bad})">Bad blur</button>
+            <button class="btn" data-bulk-blur="" title="Take the sharp/blurry verdict back">Clear</button>
+        </span>
+        <span class="bulk-group">
+            <span class="bulk-caption">Rotate</span>
+            <button class="btn" id="bulk-rotate-left-btn" title="Rotate left 90°">&#8634;</button>
+            <button class="btn" id="bulk-rotate-right-btn" title="Rotate right 90°">&#8635;</button>
+        </span>
+        <span class="bulk-group bulk-end">
+            <button id="bulk-metadata-btn" class="btn" title="Edit metadata of the selected photos (written into the files)">Metadata&hellip;</button>
+            <button id="bulk-rename-btn" class="btn" title="Rename the selected photos with a name template">Rename&hellip;</button>
+            <button id="bulk-delete-btn" class="btn btn-danger">Delete selected&hellip;</button>
+            <button id="clear-selection-btn" class="btn" title="Deselect all (Esc)">Deselect all</button>
+        </span>
+    </div>
+
+    <div id="event-banner" class="strip event-banner" hidden>
+        <span id="event-banner-text"></span>
+        <span class="event-banner-actions">
+            <a id="event-banner-go" class="btn btn-primary" href="/event">Pick keepers →</a>
+            <button id="event-banner-later" class="btn" title="Hide this until the page is reloaded">Not now</button>
+        </span>
+    </div>
+    <div id="duplicate-group-banner" class="strip duplicate-banner" hidden>
+        <span id="duplicate-group-text"></span>
+        <button id="duplicate-group-clear" class="btn">Show all</button>
+    </div>
+
+    <div class="grid-scroll" id="grid-scroll">
+        <section id="grid" class="grid"></section>
+        <div id="grid-empty" class="grid-empty" hidden></div>
+        <div class="load-more-row">
+            <button id="load-more-btn" class="btn" hidden>Load more</button>
+        </div>
+    </div>
+
+    <footer class="bottom-toolbar">
+        <div class="toolbar-pill" id="current-tools">
+            <span class="stars" id="toolbar-stars">
+                <button data-rate="1" title="1 star (1)" data-key-title="1 star ({photos.rate1})">&#9733;</button><button data-rate="2" title="2 stars (2)" data-key-title="2 stars ({photos.rate2})">&#9733;</button><button data-rate="3" title="3 stars (3)" data-key-title="3 stars ({photos.rate3})">&#9733;</button><button data-rate="4" title="4 stars (4)" data-key-title="4 stars ({photos.rate4})">&#9733;</button><button data-rate="5" title="5 stars (5)" data-key-title="5 stars ({photos.rate5})">&#9733;</button>
+            </span>
+            <span class="pill-sep"></span>
+            <button class="flag-btn" data-mark="KEEP" title="Mark keep (W)" data-key-title="Mark keep ({photos.markKeep})">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 17V3.5h10l-2.5 3.5 2.5 3.5H5"/></svg>
+            </button>
+            <button class="flag-btn reject" data-mark="DELETE" title="Mark for deletion (X)" data-key-title="Mark for deletion ({photos.markDelete})">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 17V3.5h10l-2.5 3.5 2.5 3.5H5"/><line x1="8" y1="5.5" x2="12" y2="9"/><line x1="12" y1="5.5" x2="8" y2="9"/></svg>
+            </button>
+        </div>
+        <span class="toolbar-hint">Rate and mark the current photo</span>
+        <div class="toolbar-spacer"></div>
+        <button id="shortcuts-btn" class="icon-btn" title="Keyboard shortcuts">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="5.5" width="15" height="9" rx="1.5"/><line x1="6" y1="11.5" x2="14" y2="11.5"/><circle cx="6" cy="8.3" r=".5" class="fill"/><circle cx="9" cy="8.3" r=".5" class="fill"/><circle cx="12" cy="8.3" r=".5" class="fill"/></svg>
+        </button>
+        <label class="size-control" title="Thumbnail size">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6" y="6" width="8" height="8" rx="1"/></svg>
+            <input type="range" id="cell-size" min="140" max="420" step="10" value="230" />
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="1.5"/></svg>
+        </label>
+    </footer>
+
+    <div id="shortcuts-popover" class="shortcuts-popover" hidden>
+        <div class="popover-title">Keyboard shortcuts</div>
+        <dl>
+            <dt><kbd>&larr;</kbd><kbd>&rarr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd></dt><dd>Move between photos</dd>
+            <dt><span class="kbd-set" data-key="photos.view"><kbd>Enter</kbd> / <kbd>Space</kbd></span></dt><dd>Full image</dd>
+            <dt><span class="kbd-set" data-key="photos.markDelete"><kbd>X</kbd></span></dt><dd>Mark for deletion</dd>
+            <dt><span class="kbd-set" data-key="photos.markKeep"><kbd>W</kbd></span></dt><dd>Mark keep</dd>
+            <dt><span class="kbd-set" data-key="photos.rate1"><kbd>1</kbd></span><span class="kbd-set" data-key="photos.rate2"><kbd>2</kbd></span><span class="kbd-set" data-key="photos.rate3"><kbd>3</kbd></span><span class="kbd-set" data-key="photos.rate4"><kbd>4</kbd></span><span class="kbd-set" data-key="photos.rate5"><kbd>5</kbd></span> / <span class="kbd-set" data-key="photos.rate0"><kbd>0</kbd></span></dt><dd>Rate / clear rating</dd>
+            <dt><span class="kbd-set" data-key="blur.sharp"><kbd>S</kbd></span> / <span class="kbd-set" data-key="blur.soft"><kbd>K</kbd></span> / <span class="kbd-set" data-key="blur.bad"><kbd>B</kbd></span></dt><dd>Judge sharp / soft but keep / bad blur</dd>
+            <dt><span class="kbd-set" data-key="photos.resetQuality"><kbd>R</kbd></span></dt><dd>Reset quality to automatic</dd>
+            <dt><span class="kbd-set" data-key="photos.delete"><kbd>D</kbd></span></dt><dd>Delete&hellip; (asks to confirm)</dd>
+            <dt><kbd>&#8679;</kbd><kbd>&larr;</kbd><kbd>&rarr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd></dt><dd>Extend the selection</dd>
+            <dt><kbd>&#8679;</kbd>-click / <kbd>&#8984;</kbd>-click</dt><dd>Select a range / add or remove one</dd>
+            <dt><kbd>&#8984;</kbd><kbd>A</kbd> / <kbd>Esc</kbd></dt><dd>Select all / deselect all</dd>
+            <dt><span class="kbd-set" data-key="photos.search"><kbd>/</kbd></span></dt><dd>Search</dd>
+            <dt><span class="kbd-set" data-key="photos.filters"><kbd>F</kbd></span> &middot; <span class="kbd-set" data-key="photos.folders"><kbd>\</kbd></span> &middot; <span class="kbd-set" data-key="photos.info"><kbd>I</kbd></span></dt><dd>Filters &middot; folders &middot; info</dd>
+            <dt><kbd>Esc</kbd></dt><dd>Close</dd>
+        </dl>
+        <p>Pressing the same mark or rating key again undoes it.</p>
+        <p><button type="button" class="link-btn" data-open-keys="photos">Change the keys&hellip;</button></p>
+    </div>
+</main>
+
+<aside class="infopanel" id="infopanel">
+    <div class="info-heading">Details</div>
+    <div id="info-empty" class="info-empty">Select a photo to see its details.</div>
+    <div id="info-body" class="info-body" hidden>
+        <div class="info-block">
+            <div id="info-filename" class="info-filename"></div>
+            <div id="info-dims" class="info-dim"></div>
+            <div id="info-capture" class="info-dim"></div>
+            <div id="info-faces" class="info-dim" data-needs-model="faces"></div>
+        </div>
+
+        <div id="info-people-block" data-needs-model="faces" hidden>
+            <div class="info-field-label">People <span class="info-field-hint">click a face to name or correct it</span></div>
+            <div id="info-people" class="info-people"></div>
+            <div id="face-editor" class="face-editor" hidden>
+                <img id="face-editor-img" alt="">
+                <div class="face-editor-body">
+                    <input type="text" id="face-editor-name" list="people-names" placeholder="Who is this?" autocomplete="off" spellcheck="false">
+                    <div class="face-editor-actions" id="face-editor-actions"></div>
+                </div>
+            </div>
+        </div>
+        <div class="info-block">
+            <div class="info-row">
+                <span id="info-quality-badge"></span>
+                <span id="info-score" class="info-score"></span>
+            </div>
+            <dl id="info-metrics" class="info-metrics"></dl>
+            <div id="info-reasons" class="info-reasons"></div>
+            <div id="info-error" class="error-note" hidden></div>
+        </div>
+
+        <div id="info-flags" class="badge-row info-flags"></div>
+
+        <div id="info-locked" class="info-locked" hidden>
+            <strong>Read-only</strong>
+            <span>This photo isn't inside a source folder, so it can't be deleted or rotated. Labels, marks and ratings still work.</span>
+            <button id="info-add-source" class="btn btn-block" data-add-source></button>
+        </div>
+
+        <div class="info-field-label">Metadata</div>
+        <dl id="info-meta" class="info-meta"></dl>
+        <div class="btn-row">
+            <button class="btn" data-edit-metadata title="Edit title, caption, keywords, capture time, location (written into the file)">Edit metadata&hellip;</button>
+            <button class="btn" data-rename title="Rename this photo (with its RAW/JPEG partner and sidecar)">Rename&hellip;</button>
+        </div>
+
+        <div class="info-field-label">Folder</div>
+        <div id="info-folder" class="info-path mono"></div>
+        <button class="btn btn-block info-reveal" data-reveal title="Open a Finder window with this file selected"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5a1 1 0 0 1 1-1h4l1.5 1.5h7.5a1 1 0 0 1 1 1v8.5a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z"/><path d="M10 9.5v4M8 11.5l2 2 2-2"/></svg>Show in Finder</button>
+
+        <div class="info-actions">
+            <div class="info-field-label">Quality label</div>
+            <div class="segmented segmented-grid" id="info-labels">
+                <button data-label="EXCELLENT">Excellent</button><button data-label="GOOD">Good</button><button data-label="REVIEW">Review</button><button data-label="POOR">Poor</button><button data-label="UNUSABLE">Unusable</button><button data-reset title="Back to automatic (R)" data-key-title="Back to automatic ({photos.resetQuality})">Automatic</button>
+            </div>
+            <div class="info-field-label" data-needs-model="blur">Focus <span class="info-field-hint" id="info-blur-hint">your verdict, teaches the blur check</span></div>
+            <div class="segmented" id="info-blur" data-needs-model="blur">
+                <button data-blur-verdict="SHARP" title="Sharp (S)" data-key-title="Sharp ({blur.sharp})">Sharp</button><button data-blur-verdict="SOFT" title="A little soft, but worth keeping (K)" data-key-title="A little soft, but worth keeping ({blur.soft})">Soft</button><button data-blur-verdict="BAD" title="Badly blurred, to delete (B)" data-key-title="Badly blurred, to delete ({blur.bad})">Bad blur</button>
+            </div>
+            <div class="info-field-label">Rotate</div>
+            <div class="btn-row">
+                <button class="btn" data-rotate data-direction="LEFT" title="Rotate left 90°">&#8634; Left</button>
+                <button class="btn" data-rotate data-direction="RIGHT" title="Rotate right 90°">&#8635; Right</button>
+            </div>
+            <button class="btn btn-danger btn-block info-delete" data-delete title="Delete this original photo (D — you'll be asked to confirm)">Delete&hellip;</button>
+        </div>
+    </div>
+</aside>
+
+</div>
+
+<div id="delete-modal-backdrop" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+        <h2 id="delete-modal-title">Delete this photo?</h2>
+        <div class="modal-body">
+            <div class="modal-thumb-wrap"><img id="delete-modal-thumb" alt="" /></div>
+            <dl class="modal-details">
+                <dt>Filename</dt><dd id="delete-modal-filename"></dd>
+                <dt>Full path</dt><dd id="delete-modal-path" class="mono"></dd>
+                <dt>File size</dt><dd id="delete-modal-size"></dd>
+            </dl>
+        </div>
+        <p class="modal-warning">The original file will be moved to the macOS Trash. This affects the file on disk, not just this app's records.</p>
+        <p id="delete-modal-keepwarn" class="modal-keepwarn" hidden>&#9888; You marked this photo KEEP.</p>
+        <p id="delete-modal-error" class="modal-error" hidden></p>
+        <div class="modal-actions">
+            <button id="delete-modal-cancel" class="btn">Cancel</button>
+            <button id="delete-modal-confirm" class="btn danger" disabled>Delete this original image</button>
+        </div>
+    </div>
+</div>
+
+<div id="bulk-delete-modal-backdrop" class="modal-backdrop" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="bulk-delete-modal-title">
+        <h2 id="bulk-delete-modal-title">Delete these photos?</h2>
+        <p id="bulk-delete-modal-summary" class="modal-warning"></p>
+        <p id="bulk-delete-modal-keepwarn" class="modal-keepwarn" hidden></p>
+        <div id="bulk-delete-modal-list" class="bulk-delete-list"></div>
+        <p class="modal-warning">Every original file listed above will be moved to the macOS Trash. This affects the files on disk, not just this app's records.</p>
+        <p id="bulk-delete-modal-error" class="modal-error" hidden></p>
+        <div class="modal-actions">
+            <button id="bulk-delete-modal-cancel" class="btn">Cancel</button>
+            <button id="bulk-delete-modal-confirm" class="btn danger" disabled>Delete these original images</button>
+        </div>
+    </div>
+</div>
+
+<div id="folder-modal-backdrop" class="modal-backdrop" hidden>
+    <div class="modal modal-browser" role="dialog" aria-modal="true" aria-labelledby="folder-modal-title">
+        <div class="browser-head">
+            <h2 id="folder-modal-title">Add a folder to the library</h2>
+            <button id="folder-finder-btn" class="btn" title="Pick the folder in the Finder's own dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5a1 1 0 0 1 1-1h4l1.5 1.5h7.5a1 1 0 0 1 1 1v8.5a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z"/></svg>Choose in Finder&hellip;</button>
+        </div>
+        <div class="browser-pathbar">
+            <button id="folder-up-btn" class="icon-btn small" title="Up one folder">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15V5M5.5 9.5 10 5l4.5 4.5"/></svg>
+            </button>
+            <div id="folder-crumbs" class="crumbs"></div>
+        </div>
+        <div class="browser-body">
+            <nav id="folder-places" class="browser-places" aria-label="Places"></nav>
+            <div id="folder-list" class="browser-list" role="listbox" aria-label="Folders"></div>
+        </div>
+        <div class="browser-foot">
+            <input type="text" id="folder-path-input" spellcheck="false" placeholder="…or type a path and press Enter" />
+            <div id="folder-summary" class="browser-summary"></div>
+            <p id="folder-error" class="modal-error" hidden></p>
+            <div class="modal-actions">
+                <label class="scan-after" title="Read the photos into the database. Rotation, blur and faces are checked afterwards, in Events."><input type="checkbox" id="folder-scan-after" checked /> Catalogue after adding</label>
+                <button id="folder-cancel" class="btn">Cancel</button>
+                <button id="folder-add-btn" class="btn btn-primary" disabled>Add</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="sync-modal-backdrop" class="modal-backdrop" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
+        <h2 id="sync-modal-title">Sync library</h2>
+        <p id="sync-intro" class="sync-intro" hidden></p>
+        <div id="sync-checking" class="sync-checking"><span class="spinner"></span> Checking every photo in the library against the disk, and looking for moved files&hellip;</div>
+        <div id="sync-report" hidden>
+            <div id="sync-moved" class="sync-moved" hidden></div>
+            <p id="sync-summary" class="sync-summary"></p>
+            <ul id="sync-reasons" class="sync-reasons"></ul>
+            <div id="sync-folders" class="sync-folders"></div>
+            <p id="sync-unavailable" class="modal-keepwarn" hidden></p>
+            <p id="sync-restored" class="modal-warning" hidden></p>
+            <p id="sync-note" class="modal-warning">Only library entries and their cached thumbnails are removed. No photo files are touched, and the log of photos deleted through this app is kept.</p>
+        </div>
+        <p id="sync-result" class="sync-summary" hidden></p>
+        <p id="sync-error" class="modal-error" hidden></p>
+        <div class="modal-actions">
+            <button id="sync-cancel" class="btn">Cancel</button>
+            <button id="sync-confirm" class="btn btn-primary" hidden disabled></button>
+        </div>
+    </div>
+</div>
+
+<div id="models-modal-backdrop" class="modal-backdrop" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="models-modal-title">
+        <h2 id="models-modal-title">Models</h2>
+        <p class="modal-lede">Which models run for this library. A model that is off isn&rsquo;t run after scans or from its buttons, and its sidebar entries, filters and checks are hidden. What it found so far is kept and comes back when you turn it on again.</p>
+        <div id="models-list" class="model-list"></div>
+        <p id="models-error" class="modal-error" hidden></p>
+        <p class="modal-warning">Saved with this library&rsquo;s data, so it stays after a restart. Turning a model on doesn&rsquo;t download it: set it up under Setup or its own button.</p>
+        <div class="modal-actions">
+            <button id="models-done" class="btn btn-primary">Done</button>
+        </div>
+    </div>
+</div>
+
+<div id="storage-modal-backdrop" class="modal-backdrop" hidden>
+    <div class="modal modal-wide storage-modal" role="dialog" aria-modal="true" aria-labelledby="storage-modal-title">
+        <h2 id="storage-modal-title">Storage &amp; backup</h2>
+        <p class="modal-lede">The database is everything the app knows about your photos: labels, marks, people, thumbnails and previews. Your photos themselves stay where they are.</p>
+
+        <section class="storage-card" id="storage-data">
+            <div class="storage-card-head">
+                <h3>Database location</h3>
+                <span id="storage-data-tag" class="storage-tag" hidden></span>
+            </div>
+            <div id="storage-data-path" class="storage-path mono"></div>
+            <div id="storage-data-meta" class="storage-meta"></div>
+            <div class="storage-actions" id="storage-data-actions">
+                <button class="btn" id="storage-move-btn">Move&hellip;</button>
+                <button class="btn btn-quiet" id="storage-data-reveal">Show in Finder</button>
+            </div>
+            <div id="storage-legacy" class="storage-legacy" hidden>
+                <span id="storage-legacy-text"></span>
+                <button class="btn btn-small" id="storage-legacy-clear">Delete</button>
+            </div>
+            <div id="storage-move-form" class="storage-form" hidden>
+                <label class="storage-label" for="storage-move-input">Move the database to</label>
+                <div class="storage-pick">
+                    <input type="text" id="storage-move-input" spellcheck="false" autocomplete="off" placeholder="Choose a folder, or type its path">
+                    <button class="btn" id="storage-move-choose">Choose in Finder&hellip;</button>
+                </div>
+                <div id="storage-move-report" class="storage-report"></div>
+                <div class="storage-actions storage-actions-end">
+                    <button class="btn" id="storage-move-cancel">Cancel</button>
+                    <button class="btn btn-primary" id="storage-move-start" disabled>Move database</button>
+                </div>
+            </div>
+            <div id="storage-move-progress" class="storage-progress" hidden>
+                <div class="storage-progress-text"></div>
+                <div class="progress-bar"><div class="progress-fill"></div></div>
+                <div class="storage-actions storage-actions-end"><button class="btn" data-storage-cancel>Cancel move</button></div>
+            </div>
+        </section>
+
+        <section class="storage-card" id="storage-backup">
+            <div class="storage-card-head">
+                <h3>Backup location</h3>
+                <span id="storage-backup-tag" class="storage-tag" hidden></span>
+            </div>
+            <div id="storage-backup-empty">
+                <p class="storage-meta">A second copy of the database on another drive, for example an external disk. The app keeps working with the copy above and brings the backup up to date from it.</p>
+                <div class="storage-actions"><button class="btn" id="storage-backup-set">Choose backup location&hellip;</button></div>
+            </div>
+            <div id="storage-backup-info" hidden>
+                <div id="storage-backup-path" class="storage-path mono"></div>
+                <div id="storage-backup-meta" class="storage-meta"></div>
+                <div class="storage-actions">
+                    <button class="btn btn-primary" id="storage-backup-sync">Back up now</button>
+                    <button class="btn btn-quiet" id="storage-backup-change">Change&hellip;</button>
+                    <button class="btn btn-quiet" id="storage-backup-reveal">Show in Finder</button>
+                    <button class="btn btn-quiet" id="storage-backup-remove" title="Stop backing up to this folder. The files in it stay.">Remove</button>
+                </div>
+                <label class="storage-check"><input type="checkbox" id="storage-backup-auto"> Back up automatically once a day, while the app is running and the drive is connected</label>
+            </div>
+            <div id="storage-backup-form" class="storage-form" hidden>
+                <label class="storage-label" for="storage-backup-input">Keep the backup in</label>
+                <div class="storage-pick">
+                    <input type="text" id="storage-backup-input" spellcheck="false" autocomplete="off" placeholder="Choose a folder, or type its path">
+                    <button class="btn" id="storage-backup-choose">Choose in Finder&hellip;</button>
+                </div>
+                <div id="storage-backup-report" class="storage-report"></div>
+                <div class="storage-actions storage-actions-end">
+                    <button class="btn" id="storage-backup-cancel">Cancel</button>
+                    <button class="btn btn-primary" id="storage-backup-save" disabled>Use this folder</button>
+                </div>
+            </div>
+            <div id="storage-backup-progress" class="storage-progress" hidden>
+                <div class="storage-progress-text"></div>
+                <div class="progress-bar"><div class="progress-fill"></div></div>
+                <div class="storage-actions storage-actions-end"><button class="btn" data-storage-cancel>Stop</button></div>
+            </div>
+        </section>
+
+        <p id="storage-notice" class="storage-notice" role="status" hidden></p>
+        <p id="storage-error" class="modal-error" hidden></p>
+        <div class="modal-actions">
+            <button id="storage-close" class="btn btn-primary">Done</button>
+        </div>
+    </div>
+</div>
+
+<div id="meta-modal-backdrop" class="modal-backdrop" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="meta-modal-title">
+        <h2 id="meta-modal-title">Edit metadata</h2>
+        <p id="meta-hint" class="side-note" hidden>Only ticked fields are changed in all selected photos. Typing in a field ticks it.</p>
+        <div id="meta-form" class="meta-form"></div>
+        <p id="meta-summary" class="sync-summary"></p>
+        <div id="meta-result" class="rename-lists"></div>
+        <p class="modal-warning">Written into the files (JPEG, TIFF, DNG, HEIC, ...) and into .xmp sidecars for RAW files, like Lightroom does. Only metadata changes, never the picture. Every change is logged and can be undone.</p>
+        <p id="meta-error" class="modal-error" hidden></p>
+        <div class="modal-actions">
+            <button id="meta-cancel" class="btn">Cancel</button>
+            <button id="meta-undo" class="btn" hidden>Undo</button>
+            <button id="meta-confirm" class="btn btn-primary">Write metadata</button>
+        </div>
+    </div>
+</div>
+
+<div id="rename-modal-backdrop" class="modal-backdrop" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="rename-modal-title">
+        <h2 id="rename-modal-title">Rename</h2>
+        <div class="rename-form">
+            <label class="rename-field"><span>Preset</span><select id="rename-preset"></select></label>
+            <label class="rename-field rename-template"><span>Name</span><input id="rename-template" type="text" spellcheck="false" autocomplete="off"></label>
+            <div class="rename-tokens" id="rename-tokens">
+                <span>Insert</span>
+                <button class="btn btn-small" data-token="{name}" title="The original name without extension">Original name</button>
+                <button class="btn btn-small" data-token="{num}" title="The number in the original name (P1234567 → 1234567)">Number</button>
+                <button class="btn btn-small" data-token="{seq}" title="001, 002, … in capture-time order ({seq:4} for 4 digits)">Sequence</button>
+                <button class="btn btn-small" data-token="{date}" title="Capture date, YYYY-MM-DD (or e.g. {date:YYYYMMDD})">Date</button>
+                <button class="btn btn-small" data-token="{date:hhmmss}" title="Capture time, hhmmss">Time</button>
+                <button class="btn btn-small" data-token="{folder}" title="The photo's folder name">Folder</button>
+            </div>
+            <label class="rename-field rename-start"><span>Sequence starts at</span><input id="rename-start" type="number" min="0" value="1"></label>
+        </div>
+        <p id="rename-summary" class="sync-summary"></p>
+        <div id="rename-lists" class="rename-lists"></div>
+        <p class="modal-warning">The extension stays. A RAW file and the JPEG of the same shot, and .xmp sidecars, are renamed together. Every rename is logged and can be undone.</p>
+        <p id="rename-error" class="modal-error" hidden></p>
+        <div class="modal-actions">
+            <button id="rename-cancel" class="btn">Cancel</button>
+            <button id="rename-undo" class="btn" hidden>Undo</button>
+            <button id="rename-confirm" class="btn btn-primary" disabled>Rename</button>
+        </div>
+    </div>
+</div>
+
+<div id="blur-modal-backdrop" class="modal-backdrop" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="blur-modal-title">
+        <h2 id="blur-modal-title">Blur check accuracy</h2>
+        <div id="blur-checking" class="sync-checking"><span class="spinner"></span> Measuring the photos you judged&hellip;</div>
+        <div id="blur-report" hidden>
+            <p id="blur-summary" class="sync-summary"></p>
+            <table class="blur-table">
+                <thead><tr><th></th><th>Agrees with you</th><th>Sharp, called blurry</th><th>Blurry, missed</th></tr></thead>
+                <tbody id="blur-rows"></tbody>
+            </table>
+            <p id="blur-library" class="side-note"></p>
+            <p id="blur-hint" class="modal-warning" hidden></p>
+        </div>
+        <div class="blur-learned">
+            <h3>Learned check</h3>
+            <p id="blur-learned-text" class="sync-summary"></p>
+            <p id="blur-job-text" class="side-note"></p>
+            <div class="blur-learned-actions">
+                <button id="blur-train-btn" class="btn">Train and check the library</button>
+                <button id="blur-use-btn" class="btn" hidden></button>
+            </div>
+        </div>
+        <p id="blur-error" class="modal-error" hidden></p>
+        <div class="modal-actions">
+            <button id="blur-close" class="btn btn-primary">Close</button>
+        </div>
+    </div>
+</div>
+
+<div id="face-news" class="face-news" role="status" aria-live="polite" hidden>
+    <button class="face-news-close" data-face-news="close" title="Dismiss" aria-label="Dismiss">&#10005;</button>
+    <div class="face-news-title">New faces found</div>
+    <p id="face-news-text" class="face-news-text"></p>
+    <div class="face-news-actions">
+        <a id="face-news-check" class="btn" href="/training?model=faces&amp;check=person" data-face-news="seen">Check suggestions</a>
+        <a class="btn" href="/training?model=faces&amp;check=unsure" data-face-news="seen" title="Faces that got no name but look somewhat like someone you named">Unsure faces</a>
+        <button class="btn" data-face-news="name">Name faces</button>
+    </div>
+</div>
+
+<div id="faces-modal-backdrop" class="modal-backdrop" hidden>
+    <div class="modal modal-faces" role="dialog" aria-modal="true" aria-labelledby="faces-modal-title">
+        <h2 id="faces-modal-title" class="visually-hidden">People</h2>
+        <div class="faces-head">
+            <div class="faces-tabs" role="tablist">
+                <button class="faces-tab" role="tab" data-faces-tab="favorites">Favorites <span id="faces-tab-favorites-count" class="faces-tab-count"></span></button>
+                <button class="faces-tab" role="tab" data-faces-tab="people">People <span id="faces-tab-people-count" class="faces-tab-count"></span></button>
+                <button class="faces-tab" role="tab" data-faces-tab="groups">Name faces <span id="faces-tab-groups-count" class="faces-tab-count"></span></button>
+                <button class="faces-tab" role="tab" data-faces-tab="ignored">Ignored <span id="faces-tab-ignored-count" class="faces-tab-count"></span></button>
+            </div>
+            <label class="faces-small-toggle" id="faces-small-label">Group size
+                <select id="faces-min-size" title="Show only groups with at least this many faces">
+                    <option value="1">All, also faces seen once or twice</option>
+                    <option value="3">3 faces or more</option>
+                    <option value="6">More than 5 faces</option>
+                    <option value="11">More than 10 faces</option>
+                </select>
+            </label>
+        </div>
+        <div id="faces-unchecked" class="faces-unchecked" hidden>
+            <span id="faces-unchecked-text"></span>
+            <button class="btn btn-small" data-find-faces>Find faces</button>
+        </div>
+        <div id="faces-pane-groups" class="faces-pane">
+            <p class="side-note faces-intro">Each row is a group of faces that look alike. Type who it is and press Enter. Click a face that isn't them to leave it out. A name that already exists adds the group to that person.</p>
+            <div id="faces-group-bar" class="faces-group-bar">
+                <label class="faces-select-all"><input type="checkbox" id="faces-select-all"> Select all shown</label>
+                <span id="faces-selected-count" class="faces-selected-count"></span>
+                <button id="faces-ignore-selected" class="btn" disabled title="Never ask about the selected groups again, nor about faces that look like them (undo in the Ignored tab)">Ignore selected</button>
+            </div>
+            <div id="faces-groups" class="faces-groups"></div>
+        </div>
+        <div id="faces-pane-ignored" class="faces-pane" hidden>
+            <p class="side-note faces-intro">Faces you ignored, and the ones that looked like them since. They're never offered for naming. Bring a group back to name it after all.</p>
+            <div id="faces-ignored" class="faces-groups"></div>
+        </div>
+        <div id="faces-pane-people" class="faces-pane faces-people" hidden>
+            <div class="faces-people-col">
+                <input type="search" id="faces-people-filter" placeholder="Find a person" autocomplete="off" spellcheck="false">
+                <nav id="faces-people-list" class="faces-people-list" aria-label="People"></nav>
+            </div>
+            <div id="faces-person" class="faces-person"></div>
+        </div>
+        <p id="faces-error" class="modal-error" hidden></p>
+        <div class="modal-actions">
+            <span id="faces-summary" class="faces-summary"></span>
+            <button id="faces-close" class="btn btn-primary">Done</button>
+        </div>
+    </div>
+</div>
+<datalist id="people-names"></datalist>
+
+<div id="lightbox-backdrop" class="lightbox-backdrop" hidden>
+    <button id="lightbox-close" class="btn lightbox-close" title="Close (Esc)">&#10005;</button>
+    <button id="lightbox-prev" class="lightbox-nav lightbox-prev" title="Previous (&larr;)">&#8249;</button>
+    <figure class="lightbox-figure">
+        <div class="lightbox-stage">
+            <img id="lightbox-img" class="lightbox-img" alt="">
+            <video id="lightbox-video" class="lightbox-video" controls playsinline preload="metadata" hidden></video>
+            <div id="lightbox-faces" class="lightbox-faces" hidden></div>
+            <div id="lightbox-status" class="lightbox-status" hidden></div>
+        </div>
+        <figcaption id="lightbox-caption" class="lightbox-caption">
+            <div><span id="lightbox-name" class="lightbox-name"></span> <span id="lightbox-pos" class="lightbox-pos"></span></div>
+            <div id="lightbox-meta" class="lightbox-meta"></div>
+            <div class="lightbox-badge-line">
+                <div id="lightbox-badges" class="badge-row lightbox-badges"></div>
+                <button id="lightbox-faces-btn" class="btn btn-small" aria-pressed="false" title="Show the faces found and their names" hidden>Faces</button>
+                <button id="lightbox-reveal" class="btn btn-small" data-reveal title="Open a Finder window with this file selected"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5a1 1 0 0 1 1-1h4l1.5 1.5h7.5a1 1 0 0 1 1 1v8.5a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z"/><path d="M10 9.5v4M8 11.5l2 2 2-2"/></svg>Show in Finder</button>
+            </div>
+            <div class="lightbox-keys">
+                <kbd>&larr;</kbd><kbd>&rarr;</kbd> previous / next
+                &middot; <span class="kbd-set" data-key="photos.markDelete"><kbd>X</kbd></span> mark for deletion &middot; <span class="kbd-set" data-key="photos.markKeep"><kbd>W</kbd></span> keep
+                &middot; <span class="kbd-set" data-key="photos.rate1"><kbd>1</kbd></span><span class="kbd-set" data-key="photos.rate2"><kbd>2</kbd></span><span class="kbd-set" data-key="photos.rate3"><kbd>3</kbd></span><span class="kbd-set" data-key="photos.rate4"><kbd>4</kbd></span><span class="kbd-set" data-key="photos.rate5"><kbd>5</kbd></span> rate &middot; <span class="kbd-set" data-key="blur.sharp"><kbd>S</kbd></span>/<span class="kbd-set" data-key="blur.soft"><kbd>K</kbd></span>/<span class="kbd-set" data-key="blur.bad"><kbd>B</kbd></span> sharp/soft/bad blur &middot; <span class="kbd-set" data-key="photos.delete"><kbd>D</kbd></span> delete&hellip;
+                &middot; <kbd>Esc</kbd> close
+            </div>
+        </figcaption>
+    </figure>
+    <button id="lightbox-next" class="lightbox-nav lightbox-next" title="Next (&rarr;)">&#8250;</button>
+</div>
+
+<div id="viewer" class="viewer" role="dialog" aria-modal="true" aria-label="Viewer" tabindex="-1" hidden>
+    <img id="viewer-img" class="viewer-media" alt="" hidden>
+    <video id="viewer-video" class="viewer-media" playsinline preload="auto" hidden></video>
+    <div id="viewer-message" class="viewer-message" role="status" hidden></div>
+    <div id="viewer-bar" class="viewer-bar">
+        <button type="button" id="viewer-prev" class="viewer-btn" aria-label="Previous" title="Previous (&larr;)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5"/></svg></button>
+        <button type="button" id="viewer-play" class="viewer-btn" aria-label="Pause" data-key-title="Play / pause ({viewer.play})">
+            <svg class="v-play" viewBox="0 0 20 20" aria-hidden="true"><path class="fill" d="M6 4v12l10-6z"/></svg>
+            <svg class="v-pause" viewBox="0 0 20 20" aria-hidden="true"><path class="fill" d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z"/></svg>
+        </button>
+        <button type="button" id="viewer-next" class="viewer-btn" aria-label="Next" title="Next (&rarr;)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg></button>
+        <button type="button" id="viewer-shuffle" class="viewer-btn" aria-label="Shuffle" aria-pressed="false" title="Shuffle"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6h3l7 8h4.5M2.5 14h3l2-2.3M10.5 8.3l2-2.3h4.5M15 3.8L17.3 6 15 8.2M15 11.8l2.3 2.2-2.3 2.2"/></svg></button>
+        <label class="viewer-seconds" title="Seconds per photo (videos play to their end)">
+            <input type="range" id="viewer-seconds" min="0" max="45" step="1" aria-label="Seconds per photo">
+            <span id="viewer-seconds-text"></span>
+        </label>
+        <span id="viewer-position" class="viewer-position"></span>
+        <button type="button" id="viewer-export" class="viewer-btn viewer-text-btn" title="Copy these photos and videos into a new folder. The originals stay as they are">Export&hellip;</button>
+        <span id="viewer-export-status" class="viewer-position"></span>
+        <button type="button" id="viewer-fullscreen" class="viewer-btn" aria-label="Fullscreen" data-key-title="Fullscreen ({viewer.fullscreen})"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/></svg></button>
+        <button type="button" id="viewer-close" class="viewer-btn" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+    </div>
+</div>
+
+<script src="{{ asset_url('js/viewer.js') }}"></script>
+<script src="{{ asset_url('js/app.js') }}"></script>
+<script src="{{ asset_url('js/storage.js') }}"></script>
+<script src="{{ asset_url('js/models.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>{% block title %}Keepers{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset_url('img/favicon.svg') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+    <script src="{{ asset_url('js/common.js') }}"></script>
+    <script src="{{ asset_url('js/palette.js') }}"></script>
+    <script src="{{ asset_url('js/keymap.js') }}"></script>
+</head>
+<body class="{{ models_off_class(request) }}">
+    {% block content %}{% endblock %}
+</body>
+</html>

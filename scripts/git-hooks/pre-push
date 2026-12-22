@@ -1,0 +1,14 @@
+#!/bin/sh
+# Privacy check of every commit about to be pushed, including authors' emails.
+check="$(git rev-parse --show-toplevel)/scripts/privacy_check.py"
+zero=0000000000000000000000000000000000000000
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ "$local_sha" = "$zero" ] && continue  # deleting a branch
+    if [ "$remote_sha" = "$zero" ]; then
+        python3 "$check" range "$local_sha" --not --remotes="$1" || status=1
+    else
+        python3 "$check" range "$remote_sha..$local_sha" || status=1
+    fi
+done
+exit $status

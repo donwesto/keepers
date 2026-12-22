@@ -1,0 +1,75 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+bugs/
+.DS_Store
+
+# Rotation experiment: downloaded model and results (contain thumbnails of personal photos)
+experiments/rotation/models/
+experiments/rotation/results/
+
+# --- Never commit personal data, models or training results -------------------------
+# The app keeps all of these in ~/Library/Application Support/Keepers, outside the
+# project; these rules are a safety net in case a copy ever lands in this folder.
+# Claude Code's local settings and worktrees
+.claude/
+# Databases (photo index, labels, faces, people's names) and their backups
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+keepers*.db
+photoquality*.db
+# App data folder, config (contains your library paths) and logs
+Keepers/
+PhotoQuality/
+config.json
+config_damaged_*.json
+*.log
+logs/
+# Models and weights (downloaded or trained)
+models/
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.h5
+*.tflite
+*.pkl
+*.joblib
+*.npz
+*.npy
+# Per-photo features, face crops, embeddings, thumbnails, previews (derived from photos)
+rotation_features/
+blur_crop_features/
+content_embeddings/
+face_crops/
+thumbnails/
+previews/
+peoplelapse/
+# Photos and videos themselves
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.heif
+*.tif
+*.tiff
+*.webp
+*.dng
+*.cr2
+*.cr3
+*.nef
+*.arw
+*.raf
+*.mp4
+*.mov
+
+# Screenshots for the README (made with sample photos, no people)
+!docs/screenshots/*.png

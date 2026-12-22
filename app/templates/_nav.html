@@ -1,0 +1,12 @@
+<a class="brand" href="/" title="Keepers">{% include "_wordmark.html" %}</a>
+<nav class="main-nav" aria-label="Sections">
+    <a href="/" class="nav-link{% if active == 'library' %} active{% endif %}"{% if active == 'library' %} aria-current="page"{% endif %}>Library</a>
+    <a href="/event" class="nav-link{% if active == 'event' %} active{% endif %}"{% if active == 'event' %} aria-current="page"{% endif %} title="Pick keepers in one event folder, step by step: catalogue it, run the checks, name the people, then go through its moments in time order">Events</a>
+    <a href="/?viewer=all" id="viewer-tab" class="nav-link" title="Sit back: a shuffled slide show of the whole library">Viewer</a>
+    <button type="button" id="more-btn" class="nav-link{% if active in ('peoplelapse', 'ghost-town', 'training') %} active{% endif %}" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu">More features</button>
+</nav>
+<div id="more-menu" class="tools-menu more-menu" role="menu" aria-labelledby="more-btn" hidden>
+    <a href="/peoplelapse" class="menu-item" role="menuitem" tabindex="-1" data-needs-model="faces"{% if active == 'peoplelapse' %} aria-current="page"{% endif %}><span>People Lapse</span><small>One person through the years, as a video (experimental)</small></a>
+    <a href="/ghost-town" class="menu-item" role="menuitem" tabindex="-1"{% if active == 'ghost-town' %} aria-current="page"{% endif %}><span>Ghost Town</span><small>A frame from your video with the passers-by gone</small></a>
+    <a href="/training" class="menu-item" role="menuitem" tabindex="-1"{% if active == 'training' %} aria-current="page"{% endif %}><span>Training</span><small>Teach the models with quick answers, and see how good they are</small></a>
+</div>
